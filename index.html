@@ -1,0 +1,615 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Scheduling a Meeting Quiz</title>
+
+  <style>
+    :root {
+      --navy: #06214a;
+      --teal: #3fa7a9;
+      --light-teal: #e8f6f6;
+      --border: #d9e2ec;
+      --yellow: #ffd400;
+      --white: #ffffff;
+      --gray: #f6f8fb;
+      --success: #16803c;
+      --error: #c0392b;
+    }
+
+    body {
+      font-family: Arial, sans-serif;
+      background: var(--gray);
+      color: var(--navy);
+      margin: 0;
+      padding: 30px;
+    }
+
+    .quiz-container {
+      max-width: 950px;
+      margin: 0 auto;
+      background: var(--white);
+      border: 2px solid var(--navy);
+      border-radius: 10px;
+      padding: 28px;
+    }
+
+    h1 {
+      margin-top: 0;
+      font-size: 24px;
+      color: var(--navy);
+      letter-spacing: 1px;
+    }
+
+    .instructions {
+      font-style: italic;
+      font-size: 18px;
+      margin-bottom: 6px;
+    }
+
+    .japanese {
+      font-size: 16px;
+      margin-bottom: 28px;
+    }
+
+    .progress {
+      margin-bottom: 16px;
+      font-weight: bold;
+      color: var(--teal);
+    }
+
+    .question-card {
+      border: 1.5px solid var(--navy);
+      border-radius: 8px;
+      padding: 22px;
+      margin-bottom: 24px;
+      background: #ffffff;
+    }
+
+    .question-title {
+      font-size: 19px;
+      font-weight: bold;
+      margin-bottom: 14px;
+      color: var(--navy);
+    }
+
+    .task-text {
+      font-size: 17px;
+      margin-bottom: 8px;
+      font-weight: bold;
+    }
+
+    .translation {
+      font-size: 16px;
+      margin-bottom: 22px;
+    }
+
+    .answer-options {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      margin-bottom: 22px;
+    }
+
+    .option {
+      border: 1.5px solid var(--navy);
+      border-radius: 6px;
+      padding: 14px;
+      background: var(--white);
+      cursor: pointer;
+      font-size: 17px;
+      transition: 0.2s;
+    }
+
+    .option:hover {
+      background: var(--light-teal);
+      border-color: var(--teal);
+    }
+
+    .option.selected {
+      background: var(--teal);
+      color: white;
+      border-color: var(--teal);
+    }
+
+    .word-bank,
+    .answer-bank {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      padding: 14px;
+      border: 1.5px solid var(--navy);
+      border-radius: 6px;
+      margin-bottom: 18px;
+      min-height: 52px;
+      background: var(--white);
+    }
+
+    .answer-bank {
+      background: var(--light-teal);
+    }
+
+    .word {
+      border: 1.5px solid var(--navy);
+      border-radius: 6px;
+      padding: 10px 14px;
+      background: var(--white);
+      cursor: pointer;
+      font-size: 16px;
+      font-weight: bold;
+      transition: 0.2s;
+    }
+
+    .word:hover {
+      background: var(--light-teal);
+      border-color: var(--teal);
+    }
+
+    .answer-bank .word {
+      background: var(--teal);
+      color: white;
+      border-color: var(--teal);
+    }
+
+    .label {
+      font-weight: bold;
+      margin-bottom: 8px;
+      font-size: 16px;
+    }
+
+    .button-row {
+      display: flex;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    button {
+      border: none;
+      border-radius: 5px;
+      padding: 12px 22px;
+      font-size: 16px;
+      font-weight: bold;
+      cursor: pointer;
+    }
+
+    .check-btn {
+      background: var(--yellow);
+      color: var(--navy);
+    }
+
+    .reset-btn {
+      background: var(--navy);
+      color: white;
+    }
+
+    .next-btn {
+      background: var(--teal);
+      color: white;
+    }
+
+    .feedback {
+      margin-top: 16px;
+      font-size: 17px;
+      font-weight: bold;
+      line-height: 1.6;
+    }
+
+    .correct {
+      color: var(--success);
+    }
+
+    .incorrect {
+      color: var(--error);
+    }
+
+    .hidden {
+      display: none;
+    }
+
+    .final-card {
+      border: 2px solid var(--teal);
+      border-radius: 8px;
+      padding: 22px;
+      background: var(--light-teal);
+      line-height: 1.7;
+      font-size: 17px;
+    }
+  </style>
+</head>
+
+<body>
+  <div class="quiz-container">
+    <h1>Scheduling a Meeting Quiz</h1>
+
+    <p class="instructions">
+      Put the words in order, then choose the best English translation.
+    </p>
+    <p class="japanese">
+      最初に単語を正しい順番に並べ、その後、日本語に合う一番よい英語を選びましょう。
+    </p>
+
+    <div id="quizSection">
+      <div class="progress" id="progress"></div>
+
+      <div class="question-card">
+        <div class="question-title" id="questionTitle"></div>
+        <div class="task-text" id="taskText"></div>
+        <div class="translation" id="translation"></div>
+
+        <div id="wordOrderSection" class="hidden">
+          <div class="label">Words / 単語</div>
+          <div class="word-bank" id="wordBank"></div>
+
+          <div class="label">Your Answer / あなたの答え</div>
+          <div class="answer-bank" id="answerBank"></div>
+        </div>
+
+        <div class="answer-options" id="answerOptions"></div>
+
+        <div class="button-row">
+          <button class="check-btn" onclick="checkAnswer()">Check Answer / 答え合わせ</button>
+          <button class="reset-btn" onclick="resetAnswer()">Reset / やり直す</button>
+          <button class="next-btn hidden" id="nextBtn" onclick="nextQuestion()">Next / 次へ</button>
+        </div>
+
+        <div class="feedback" id="feedback"></div>
+      </div>
+    </div>
+
+    <div id="finalSection" class="hidden">
+      <div class="final-card">
+        <h2>Quiz Complete!</h2>
+        <p>よくできました！</p>
+        <p>
+          You have practiced useful phrases for scheduling a meeting in a business email.
+        </p>
+        <p>
+          ビジネスメールで会議の日程を調整する英語表現を練習しました。
+        </p>
+        <p id="scoreText"></p>
+        <button class="next-btn" onclick="restartQuiz()">Try Again / もう一度</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const questions = [
+      {
+        type: "order",
+        title: "1. 会議の設定",
+        task: "会議を設定したいと思います。",
+        japanese: "単語を正しい順番に並べましょう。",
+        words: ["schedule", "I", "like", "to", "would", "a", "meeting."],
+        answerWords: ["I", "would", "like", "to", "schedule", "a", "meeting."],
+        explanation: "The correct sentence is: “I would like to schedule a meeting.”"
+      },
+      {
+        type: "order",
+        title: "2. 日程の確認",
+        task: "来週の火曜日の午後2時はご都合よろしいでしょうか。",
+        japanese: "単語を正しい順番に並べましょう。",
+        words: ["Tuesday", "Would", "available", "you", "next", "at", "be", "2:00 p.m.?"],
+        answerWords: ["Would", "you", "be", "available", "next", "Tuesday", "at", "2:00 p.m.?"],
+        explanation: "The correct sentence is: “Would you be available next Tuesday at 2:00 p.m.?”"
+      },
+      {
+        type: "choice",
+        title: "3. 会議について",
+        task: "会議を設定したいと思います。",
+        japanese: "日本語に合う一番よい英語を選びましょう。",
+        options: [
+          "I would like to cancel a meeting.",
+          "I would like to schedule a meeting.",
+          "I would like to join a meeting."
+        ],
+        answer: 1,
+        explanation: "“I would like to schedule a meeting” means 会議を設定したいと思います。"
+      },
+      {
+        type: "choice",
+        title: "4. プロジェクトについて",
+        task: "プロジェクトについて話し合うために",
+        japanese: "日本語に合う一番よい英語を選びましょう。",
+        options: [
+          "to discuss the project",
+          "to prepare the project",
+          "to update the project"
+        ],
+        answer: 0,
+        explanation: "“To discuss the project” means プロジェクトについて話し合うために。"
+      },
+      {
+        type: "choice",
+        title: "5. 来週の火曜日",
+        task: "来週の火曜日はご都合よろしいでしょうか。",
+        japanese: "日本語に合う一番よい英語を選びましょう。",
+        options: [
+          "Would you be available this Friday?",
+          "Would you be available tomorrow?",
+          "Would you be available next Tuesday?"
+        ],
+        answer: 2,
+        explanation: "“Next Tuesday” means 来週の火曜日。"
+      },
+      {
+        type: "choice",
+        title: "6. 午後2時",
+        task: "午後2時はご都合よろしいでしょうか。",
+        japanese: "日本語に合う一番よい英語を選びましょう。",
+        options: [
+          "Would you be available at 2:00 p.m.?",
+          "Would you be available at 10:00 a.m.?",
+          "Would you be available in the morning?"
+        ],
+        answer: 0,
+        explanation: "“At 2:00 p.m.” means 午後2時に。"
+      },
+      {
+        type: "choice",
+        title: "7. この時間",
+        task: "この時間がご都合よろしければお知らせください。",
+        japanese: "日本語に合う一番よい英語を選びましょう。",
+        options: [
+          "Please let me know when you are available.",
+          "Please let me know if this time is convenient for you.",
+          "Please let me know if the project is ready."
+        ],
+        answer: 1,
+        explanation: "“Please let me know if this time is convenient for you” means この時間がご都合よろしければお知らせください。"
+      },
+      {
+        type: "choice",
+        title: "8. 都合のよい時間",
+        task: "ご都合のよい時間をお知らせください。",
+        japanese: "日本語に合う一番よい英語を選びましょう。",
+        options: [
+          "Please let me know a convenient time.",
+          "Please let me know the meeting room.",
+          "Please let me know the document."
+        ],
+        answer: 0,
+        explanation: "“A convenient time” means ご都合のよい時間。"
+      },
+      {
+        type: "choice",
+        title: "9. 日程変更",
+        task: "会議の日程を変更できますか。",
+        japanese: "日本語に合う一番よい英語を選びましょう。",
+        options: [
+          "Could we cancel the meeting?",
+          "Could we join the meeting?",
+          "Could we reschedule the meeting?"
+        ],
+        answer: 2,
+        explanation: "“Reschedule the meeting” means 会議の日程を変更する。"
+      },
+      {
+        type: "choice",
+        title: "10. 別の時間",
+        task: "別の時間の方がよろしいでしょうか。",
+        japanese: "日本語に合う一番よい英語を選びましょう。",
+        options: [
+          "Would another time be better?",
+          "Would this document be better?",
+          "Would the project be ready?"
+        ],
+        answer: 0,
+        explanation: "“Would another time be better?” means 別の時間の方がよろしいでしょうか。"
+      },
+      {
+        type: "choice",
+        title: "11. ご都合",
+        task: "ご都合のよいときをお知らせください。",
+        japanese: "日本語に合う一番よい英語を選びましょう。",
+        options: [
+          "Please let me know the schedule.",
+          "Please let me know when you are available.",
+          "Please let me know where you are."
+        ],
+        answer: 1,
+        explanation: "“Please let me know when you are available” means ご都合のよいときをお知らせください。"
+      },
+      {
+        type: "choice",
+        title: "12. 完成文",
+        task: "プロジェクトについて話し合うために、会議を設定したいと思います。",
+        japanese: "日本語に合う一番よい英語を選びましょう。",
+        options: [
+          "I would like to schedule a meeting to discuss the project.",
+          "I would like to update the document to discuss the project.",
+          "I would like to confirm the report after the meeting."
+        ],
+        answer: 0,
+        explanation: "This is the best translation: “I would like to schedule a meeting to discuss the project.”"
+      }
+    ];
+
+    let currentQuestion = 0;
+    let selectedAnswer = null;
+    let selectedWords = [];
+    let score = 0;
+    let answeredCorrectly = false;
+
+    function loadQuestion() {
+      const q = questions[currentQuestion];
+
+      document.getElementById("progress").textContent =
+        `Question ${currentQuestion + 1} of ${questions.length}`;
+
+      document.getElementById("questionTitle").textContent = q.title;
+      document.getElementById("taskText").textContent = q.task;
+      document.getElementById("translation").textContent = q.japanese;
+
+      selectedAnswer = null;
+      selectedWords = [];
+      answeredCorrectly = false;
+
+      document.getElementById("feedback").textContent = "";
+      document.getElementById("feedback").className = "feedback";
+      document.getElementById("nextBtn").classList.add("hidden");
+
+      const answerOptions = document.getElementById("answerOptions");
+      const wordOrderSection = document.getElementById("wordOrderSection");
+      const wordBank = document.getElementById("wordBank");
+      const answerBank = document.getElementById("answerBank");
+
+      answerOptions.innerHTML = "";
+      wordBank.innerHTML = "";
+      answerBank.innerHTML = "";
+
+      if (q.type === "order") {
+        wordOrderSection.classList.remove("hidden");
+        answerOptions.classList.add("hidden");
+
+        q.words.forEach((word, index) => {
+          const div = document.createElement("div");
+          div.className = "word";
+          div.textContent = word;
+          div.dataset.index = index;
+          div.onclick = () => selectWord(word, div);
+          wordBank.appendChild(div);
+        });
+
+      } else {
+        wordOrderSection.classList.add("hidden");
+        answerOptions.classList.remove("hidden");
+
+        q.options.forEach((option, index) => {
+          const div = document.createElement("div");
+          div.className = "option";
+          div.textContent = `${String.fromCharCode(65 + index)}. ${option}`;
+          div.onclick = () => selectAnswer(index, div);
+          answerOptions.appendChild(div);
+        });
+      }
+    }
+
+    function selectWord(word, element) {
+      selectedWords.push(word);
+      element.remove();
+
+      const answerBank = document.getElementById("answerBank");
+      const div = document.createElement("div");
+      div.className = "word";
+      div.textContent = word;
+      div.onclick = () => {
+        selectedWords = selectedWords.filter((w, i) => i !== selectedWords.indexOf(word));
+        div.remove();
+
+        const q = questions[currentQuestion];
+        const wordBank = document.getElementById("wordBank");
+        const newWord = document.createElement("div");
+        newWord.className = "word";
+        newWord.textContent = word;
+        newWord.onclick = () => selectWord(word, newWord);
+        wordBank.appendChild(newWord);
+      };
+
+      answerBank.appendChild(div);
+      document.getElementById("feedback").textContent = "";
+    }
+
+    function selectAnswer(index, element) {
+      selectedAnswer = index;
+
+      document.querySelectorAll(".option").forEach(option => {
+        option.classList.remove("selected");
+      });
+
+      element.classList.add("selected");
+      document.getElementById("feedback").textContent = "";
+    }
+
+    function checkAnswer() {
+      const q = questions[currentQuestion];
+      const feedback = document.getElementById("feedback");
+
+      if (q.type === "order") {
+        if (selectedWords.length === 0) {
+          feedback.textContent = "Please choose the words. 単語を選んでください。";
+          feedback.className = "feedback incorrect";
+          return;
+        }
+
+        const userAnswer = selectedWords.join(" ");
+        const correctAnswer = q.answerWords.join(" ");
+
+        if (userAnswer === correctAnswer) {
+          feedback.innerHTML = `Correct! よくできました！<br>${q.explanation}`;
+          feedback.className = "feedback correct";
+
+          if (!answeredCorrectly) {
+            score++;
+            answeredCorrectly = true;
+          }
+
+          document.getElementById("nextBtn").classList.remove("hidden");
+        } else {
+          feedback.innerHTML = `Try again. もう一度やってみましょう。<br>Hint: Think about the correct sentence order.`;
+          feedback.className = "feedback incorrect";
+        }
+
+      } else {
+        if (selectedAnswer === null) {
+          feedback.textContent = "Please choose an answer. 答えを選んでください。";
+          feedback.className = "feedback incorrect";
+          return;
+        }
+
+        if (selectedAnswer === q.answer) {
+          feedback.innerHTML = `Correct! よくできました！<br>${q.explanation}`;
+          feedback.className = "feedback correct";
+
+          if (!answeredCorrectly) {
+            score++;
+            answeredCorrectly = true;
+          }
+
+          document.getElementById("nextBtn").classList.remove("hidden");
+        } else {
+          feedback.innerHTML = `Try again. もう一度やってみましょう。<br>Hint: Read the Japanese sentence carefully and choose the best English translation.`;
+          feedback.className = "feedback incorrect";
+        }
+      }
+    }
+
+    function resetAnswer() {
+      loadQuestion();
+    }
+
+    function nextQuestion() {
+      currentQuestion++;
+
+      if (currentQuestion >= questions.length) {
+        showFinalSection();
+      } else {
+        loadQuestion();
+      }
+    }
+
+    function showFinalSection() {
+      document.getElementById("quizSection").classList.add("hidden");
+      document.getElementById("finalSection").classList.remove("hidden");
+
+      document.getElementById("scoreText").textContent =
+        `Your score: ${score} / ${questions.length}`;
+    }
+
+    function restartQuiz() {
+      currentQuestion = 0;
+      selectedAnswer = null;
+      selectedWords = [];
+      score = 0;
+      answeredCorrectly = false;
+
+      document.getElementById("finalSection").classList.add("hidden");
+      document.getElementById("quizSection").classList.remove("hidden");
+
+      loadQuestion();
+    }
+
+    loadQuestion();
+  </script>
+</body>
+</html>
